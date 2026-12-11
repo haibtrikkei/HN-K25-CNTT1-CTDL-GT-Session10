@@ -1,0 +1,2038 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Bài giảng trên lớp IT-301 Session 10: ngăn xếp, ứng dụng của ngăn xếp, hàng đợi, deque và cách chọn cấu trúc phù hợp." />
+    <title>IT-301 · Session 10 · Stack, Queue, Deque</title>
+    <link rel="icon" href="https://qldt.rikkei.edu.vn/re-logo.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+    <style>
+      :root {
+        --bg: #fffdfc;
+        --panel: #f7f4f3;
+        --panel-2: #fbe9e8;
+        --red: #be111c;
+        --red-dim: rgba(189, 21, 21, 0.14);
+        --amber: #a86500;
+        --green: #19704a;
+        --blue: #315b8a;
+        --ink: #171719;
+        --text: #202024;
+        --sub: #706b70;
+        --line: #e7dfde;
+        --white: #ffffff;
+        --shadow: 0 18px 50px rgba(35, 21, 20, 0.08);
+        --hover-shadow: 0 22px 54px rgba(73, 19, 18, 0.16);
+        --hover-ring: 0 0 0 3px rgba(189, 21, 21, 0.1);
+        --hover-ease: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html {
+        scroll-behavior: smooth;
+        scroll-snap-type: y mandatory;
+      }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: Inter, sans-serif;
+        overflow-x: hidden;
+      }
+      button,
+      a {
+        font: inherit;
+      }
+      ::selection {
+        background: var(--red);
+        color: #fff;
+      }
+      .display {
+        font-family: 'Space Grotesk', sans-serif;
+      }
+      .mono {
+        font-family: 'JetBrains Mono', monospace;
+      }
+
+      #progress {
+        position: fixed;
+        inset: 0 auto auto 0;
+        width: 0;
+        height: 3px;
+        background: var(--red);
+        z-index: 100;
+      }
+      .brandmark {
+        position: fixed;
+        top: 21px;
+        left: 24px;
+        z-index: 90;
+        color: var(--sub);
+        font:
+          500 11px/1 'JetBrains Mono',
+          monospace;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      .brandmark span {
+        color: var(--red);
+      }
+      .counter {
+        position: fixed;
+        left: 24px;
+        bottom: 22px;
+        z-index: 90;
+        color: var(--sub);
+        font:
+          500 12px/1 'JetBrains Mono',
+          monospace;
+      }
+      .counter b {
+        color: var(--red);
+      }
+      .navdots {
+        position: fixed;
+        right: 21px;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 90;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 7px;
+      }
+      .navdots button {
+        width: 6px;
+        height: 6px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: var(--line);
+        cursor: pointer;
+        transition: 0.25s ease;
+      }
+      .navdots button:hover {
+        background: var(--red);
+        transform: scale(1.45);
+      }
+      .navdots button.active {
+        width: 9px;
+        height: 9px;
+        background: var(--red);
+        box-shadow: 0 0 0 4px var(--red-dim);
+      }
+      .navbtns {
+        position: fixed;
+        right: 20px;
+        bottom: 20px;
+        z-index: 90;
+        display: flex;
+        gap: 8px;
+      }
+      .navbtns button {
+        width: 36px;
+        height: 36px;
+        display: grid;
+        place-items: center;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        color: var(--text);
+        background: rgba(255, 255, 255, 0.9);
+        cursor: pointer;
+        transition: 0.2s ease;
+      }
+      .navbtns button:hover {
+        color: var(--red);
+        border-color: var(--red);
+        transform: translateY(-2px);
+      }
+
+      .slide {
+        position: relative;
+        min-height: 100vh;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 8vh 9vw;
+        border-bottom: 1px solid var(--line);
+        scroll-snap-align: start;
+        scroll-snap-stop: always;
+        overflow: hidden;
+      }
+      .slide::after {
+        content: attr(data-chapter);
+        position: absolute;
+        right: 5vw;
+        bottom: 5vh;
+        color: rgba(23, 23, 25, 0.035);
+        font:
+          700 clamp(70px, 11vw, 170px)/0.8 'Space Grotesk',
+          sans-serif;
+        letter-spacing: -0.06em;
+        pointer-events: none;
+      }
+      .eyebrow {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 16px;
+        color: var(--red);
+        font:
+          600 11px/1.4 'JetBrains Mono',
+          monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .eyebrow .dash {
+        width: 23px;
+        height: 1px;
+        background: var(--red);
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: 'Space Grotesk', sans-serif;
+      }
+      .slide-title {
+        max-width: 760px;
+        margin-bottom: 30px;
+        font-size: clamp(30px, 4vw, 54px);
+        line-height: 1.06;
+        letter-spacing: -0.035em;
+      }
+      .lead {
+        max-width: 760px;
+        color: var(--sub);
+        font-size: clamp(15px, 1.5vw, 19px);
+        line-height: 1.65;
+      }
+      .accent {
+        color: var(--red);
+      }
+      .content-grid {
+        display: grid;
+        grid-template-columns: 1.02fr 0.98fr;
+        align-items: center;
+        gap: clamp(34px, 5vw, 72px);
+        width: 100%;
+      }
+      .diagram-panel {
+        position: relative;
+        min-height: 350px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 30px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--panel);
+        transition: 0.35s ease;
+      }
+      .diagram-panel:hover {
+        border-color: rgba(189, 21, 21, 0.28);
+        box-shadow: var(--shadow);
+        transform: translateY(-3px);
+      }
+      .diagram-tag {
+        position: absolute;
+        top: 16px;
+        left: 19px;
+        color: var(--sub);
+        font:
+          500 10px/1 'JetBrains Mono',
+          monospace;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      .diagram-panel svg {
+        width: 100%;
+        height: 100%;
+        min-height: 280px;
+        overflow: visible;
+      }
+      .topic-list {
+        list-style: none;
+      }
+      .topic-list li {
+        display: grid;
+        grid-template-columns: 44px minmax(0, 1fr);
+        align-items: center;
+        gap: 15px;
+        padding: 14px 12px;
+        border-bottom: 1px solid var(--line);
+        border-radius: 9px;
+        transition: 0.25s ease;
+      }
+      .topic-list li:hover {
+        padding-left: 19px;
+        border-bottom-color: transparent;
+        background: var(--panel);
+      }
+      .topic-list .idx,
+      .topic-list .item-icon {
+        width: 42px;
+        height: 42px;
+        display: inline-grid;
+        place-items: center;
+        align-self: center;
+        flex-shrink: 0;
+        border: 1px solid rgba(192, 0, 0, 0.2);
+        border-radius: 50%;
+        color: var(--red);
+        background: var(--panel-2);
+        font:
+          700 14px/1 'JetBrains Mono',
+          monospace;
+        transition: 0.25s ease;
+      }
+      .topic-list li:hover .idx,
+      .topic-list li:hover .item-icon {
+        color: #fff;
+        border-color: var(--red);
+        background: var(--red);
+        transform: scale(1.06);
+      }
+      .topic-list .idx svg,
+      .topic-list .item-icon svg {
+        width: 21px;
+        height: 21px;
+        display: block;
+      }
+      .topic-list h3 {
+        margin-bottom: 4px;
+        font-size: 16px;
+        line-height: 1.3;
+      }
+      .topic-list p {
+        color: var(--sub);
+        font-size: 13px;
+        line-height: 1.52;
+      }
+      .chip-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 9px;
+        margin-top: 24px;
+      }
+      .chip {
+        padding: 7px 12px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--sub);
+        background: #fff;
+        font:
+          500 11px/1.2 'JetBrains Mono',
+          monospace;
+        transition: 0.25s ease;
+      }
+      .chip:hover {
+        color: var(--red);
+        border-color: var(--red);
+        background: var(--panel-2);
+        transform: translateY(-2px);
+      }
+
+      #hero {
+        align-items: center;
+        justify-content: center;
+        padding-top: 5vh;
+        padding-bottom: 5vh;
+        text-align: center;
+      }
+      #hero::before {
+        content: '';
+        position: absolute;
+        width: min(620px, 72vw);
+        aspect-ratio: 1;
+        top: 59%;
+        left: 50%;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        opacity: 0.5;
+      }
+      .hero-kicker {
+        position: relative;
+      }
+      .hero-title {
+        position: relative;
+        width: 100%;
+        max-width: 1080px;
+        margin: 0 auto 16px;
+        font-size: clamp(42px, 6.3vw, 80px);
+        line-height: 1;
+        letter-spacing: -0.05em;
+      }
+      .hero-sub {
+        position: relative;
+        max-width: 700px;
+        margin: 0 auto 18px;
+        color: var(--sub);
+        font-size: 17px;
+        line-height: 1.55;
+      }
+      #hero-svg {
+        position: relative;
+        display: block;
+        width: min(820px, 90vw);
+        height: clamp(205px, 25vh, 250px);
+        margin: 0 auto;
+      }
+      .hero-meta {
+        position: relative;
+        display: flex;
+        justify-content: center;
+        gap: 45px;
+        margin-top: 8px;
+        color: var(--sub);
+        font:
+          500 11px/1.4 'JetBrains Mono',
+          monospace;
+        text-transform: uppercase;
+      }
+      .hero-meta b {
+        display: block;
+        color: var(--ink);
+        font:
+          700 21px/1.2 'Space Grotesk',
+          sans-serif;
+      }
+
+      .agenda-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        margin-top: 36px;
+      }
+      .agenda-card {
+        position: relative;
+        min-height: 220px;
+        padding: 24px 22px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: #fff;
+        overflow: hidden;
+        transition: 0.3s ease;
+      }
+      .agenda-card:hover {
+        transform: translateY(-5px);
+        border-color: var(--red);
+        box-shadow: var(--shadow);
+      }
+      .agenda-card .num {
+        color: var(--red);
+        font:
+          600 12px/1 'JetBrains Mono',
+          monospace;
+      }
+      .agenda-card h3 {
+        margin: 50px 0 8px;
+        font-size: 21px;
+        line-height: 1.18;
+      }
+      .agenda-card p {
+        color: var(--sub);
+        font-size: 13px;
+        line-height: 1.55;
+      }
+      .agenda-card::after {
+        content: '';
+        position: absolute;
+        top: -32px;
+        right: -32px;
+        width: 95px;
+        height: 95px;
+        border: 18px solid var(--red-dim);
+        border-radius: 50%;
+      }
+
+      .quote {
+        margin-bottom: 28px;
+        font:
+          600 clamp(25px, 3vw, 40px)/1.22 'Space Grotesk',
+          sans-serif;
+        letter-spacing: -0.025em;
+      }
+      .compare {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 13px;
+      }
+      .compare-card {
+        padding: 22px;
+        border: 1px solid var(--line);
+        border-radius: 15px;
+        background: #fff;
+      }
+      .compare-card small {
+        display: block;
+        margin-bottom: 12px;
+        color: var(--sub);
+        font:
+          500 10px/1 'JetBrains Mono',
+          monospace;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .compare-card strong {
+        display: block;
+        margin-bottom: 8px;
+        font:
+          600 18px/1.25 'Space Grotesk',
+          sans-serif;
+      }
+      .compare-card p {
+        color: var(--sub);
+        font-size: 13px;
+        line-height: 1.5;
+      }
+      .compare-card.hot {
+        color: #fff;
+        border-color: var(--red);
+        background: var(--red);
+      }
+      .compare-card.hot small,
+      .compare-card.hot p {
+        color: rgba(255, 255, 255, 0.76);
+      }
+
+      .benefit-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+      }
+      .benefit {
+        min-height: 165px;
+        padding: 23px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: #fff;
+        transition: 0.3s ease;
+      }
+      .benefit:hover {
+        transform: translateY(-4px);
+        box-shadow: var(--shadow);
+      }
+      .benefit .icon {
+        width: 34px;
+        height: 34px;
+        display: grid;
+        place-items: center;
+        margin-bottom: 25px;
+        border-radius: 9px;
+        color: var(--red);
+        background: var(--panel-2);
+        font:
+          600 14px/1 'JetBrains Mono',
+          monospace;
+      }
+      .benefit h3 {
+        margin-bottom: 7px;
+        font-size: 17px;
+      }
+      .benefit p {
+        color: var(--sub);
+        font-size: 13px;
+        line-height: 1.5;
+      }
+
+      .risk-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        margin-top: 34px;
+      }
+      .risk {
+        position: relative;
+        min-height: 255px;
+        padding: 26px;
+        border-top: 3px solid var(--red);
+        background: var(--panel);
+      }
+      .risk .risk-no {
+        color: var(--red);
+        font:
+          600 12px/1 'JetBrains Mono',
+          monospace;
+      }
+      .risk h3 {
+        margin: 52px 0 10px;
+        font-size: 22px;
+        line-height: 1.15;
+      }
+      .risk p {
+        color: var(--sub);
+        font-size: 14px;
+        line-height: 1.6;
+      }
+      .mitigation {
+        display: inline-block;
+        margin-top: 15px;
+        color: var(--green);
+        font:
+          600 11px/1.4 'JetBrains Mono',
+          monospace;
+      }
+
+      .route-formula {
+        display: grid;
+        grid-template-columns: repeat(7, auto);
+        align-items: center;
+        justify-content: center;
+        gap: 11px;
+        margin: 38px 0 24px;
+      }
+      .formula-box {
+        min-width: 150px;
+        padding: 26px 19px;
+        border: 1px solid var(--line);
+        border-radius: 15px;
+        text-align: center;
+        background: #fff;
+      }
+      .formula-box b {
+        display: block;
+        margin-bottom: 8px;
+        color: var(--red);
+        font:
+          600 18px/1 'Space Grotesk',
+          sans-serif;
+      }
+      .formula-box span {
+        color: var(--sub);
+        font-size: 12px;
+      }
+      .operator {
+        color: var(--red);
+        font:
+          500 25px/1 'JetBrains Mono',
+          monospace;
+      }
+
+      .code-layout {
+        display: grid;
+        grid-template-columns: 0.94fr 1.06fr;
+        align-items: center;
+        gap: clamp(32px, 5vw, 70px);
+      }
+      .code-window {
+        border-radius: 15px;
+        background: var(--ink);
+        box-shadow: 0 24px 55px rgba(23, 23, 25, 0.15);
+        overflow: hidden;
+      }
+      .code-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 13px 17px;
+        border-bottom: 1px solid #323238;
+        color: #aaa8ad;
+        font:
+          500 10px/1 'JetBrains Mono',
+          monospace;
+      }
+      .code-dots {
+        display: flex;
+        gap: 6px;
+      }
+      .code-dots i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #45454b;
+      }
+      pre {
+        padding: 21px 23px 24px;
+        color: #eeeef0;
+        font:
+          500 clamp(11px, 1.1vw, 14px)/1.7 'JetBrains Mono',
+          monospace;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      pre.java-code {
+        tab-size: 4;
+        white-space: pre;
+        overflow-x: auto;
+        overflow-wrap: normal;
+      }
+      .c-key {
+        color: #ff8c8c;
+      }
+      .c-val {
+        color: #a9d6b9;
+      }
+      .c-note {
+        color: #8d8d95;
+      }
+      .callout {
+        margin-top: 20px;
+        padding: 16px 18px;
+        border-left: 3px solid var(--red);
+        color: var(--sub);
+        background: var(--panel);
+        font-size: 13px;
+        line-height: 1.55;
+      }
+      .callout b {
+        color: var(--text);
+      }
+
+      .pipeline {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr;
+        align-items: center;
+        gap: 12px;
+        margin-top: 40px;
+      }
+      .pipe-step {
+        min-height: 150px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 22px;
+        border: 1px solid var(--line);
+        border-radius: 15px;
+        background: #fff;
+      }
+      .pipe-step.core {
+        color: #fff;
+        border-color: var(--red);
+        background: var(--red);
+      }
+      .pipe-step .step {
+        color: var(--red);
+        font:
+          600 11px/1 'JetBrains Mono',
+          monospace;
+      }
+      .pipe-step.core .step {
+        color: rgba(255, 255, 255, 0.7);
+      }
+      .pipe-step h3 {
+        font-size: 18px;
+      }
+      .pipe-step p {
+        color: var(--sub);
+        font-size: 12px;
+        line-height: 1.45;
+      }
+      .pipe-step.core p {
+        color: rgba(255, 255, 255, 0.75);
+      }
+      .arrow {
+        color: var(--red);
+        font:
+          500 23px/1 'JetBrains Mono',
+          monospace;
+      }
+
+      .filter-stack {
+        max-width: 940px;
+        margin-top: 32px;
+      }
+      .filter-row {
+        display: grid;
+        grid-template-columns: 190px 1fr 105px;
+        align-items: center;
+        gap: 22px;
+        padding: 17px 20px;
+        border-bottom: 1px solid var(--line);
+        transition: 0.25s ease;
+      }
+      .filter-row:hover {
+        padding-left: 28px;
+        border-radius: 10px;
+        border-bottom-color: transparent;
+        background: var(--panel);
+      }
+      .filter-row b {
+        font:
+          600 14px/1.3 'JetBrains Mono',
+          monospace;
+      }
+      .filter-row p {
+        color: var(--sub);
+        font-size: 13px;
+        line-height: 1.5;
+      }
+      .phase {
+        justify-self: end;
+        padding: 5px 8px;
+        border-radius: 5px;
+        color: var(--red);
+        background: var(--panel-2);
+        font:
+          600 10px/1 'JetBrains Mono',
+          monospace;
+        text-transform: uppercase;
+      }
+
+      .dynamic-layout {
+        display: grid;
+        grid-template-columns: 0.9fr 1.1fr;
+        align-items: center;
+        gap: 60px;
+      }
+      .dynamic-list {
+        display: grid;
+        gap: 12px;
+        margin-top: 27px;
+      }
+      .dynamic-item {
+        display: grid;
+        grid-template-columns: 30px 1fr;
+        gap: 13px;
+        padding: 15px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .dynamic-item .check {
+        width: 25px;
+        height: 25px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        color: #fff;
+        background: var(--green);
+        font-size: 12px;
+      }
+      .dynamic-item h3 {
+        margin-bottom: 4px;
+        font-size: 16px;
+      }
+      .dynamic-item p {
+        color: var(--sub);
+        font-size: 13px;
+        line-height: 1.5;
+      }
+
+      .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        margin: 36px 0;
+      }
+      .summary-card {
+        padding: 25px 20px;
+        border: 1px solid var(--line);
+        border-radius: 15px;
+        background: #fff;
+      }
+      .summary-card .s-num {
+        margin-bottom: 38px;
+        color: var(--red);
+        font:
+          600 12px/1 'JetBrains Mono',
+          monospace;
+      }
+      .summary-card h3 {
+        margin-bottom: 8px;
+        font-size: 18px;
+      }
+      .summary-card p {
+        color: var(--sub);
+        font-size: 13px;
+        line-height: 1.5;
+      }
+
+      #outro {
+        align-items: center;
+        text-align: center;
+      }
+      .outro-mark {
+        width: 72px;
+        height: 72px;
+        display: grid;
+        place-items: center;
+        margin-bottom: 25px;
+        border-radius: 20px;
+        color: #fff;
+        background: var(--red);
+        font:
+          700 26px/1 'JetBrains Mono',
+          monospace;
+        transform: rotate(-4deg);
+      }
+      .outro-title {
+        max-width: 900px;
+        margin-bottom: 18px;
+        font-size: clamp(38px, 5.5vw, 74px);
+        line-height: 1;
+        letter-spacing: -0.05em;
+      }
+      .source-links {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+        margin-top: 30px;
+      }
+      .source-links a {
+        color: var(--sub);
+        font:
+          500 11px/1.4 'JetBrains Mono',
+          monospace;
+        text-decoration: none;
+        border-bottom: 1px solid var(--line);
+      }
+      .source-links a:hover {
+        color: var(--red);
+        border-color: var(--red);
+      }
+      .hint {
+        position: absolute;
+        left: 50%;
+        bottom: 24px;
+        transform: translateX(-50%);
+        color: var(--sub);
+        font:
+          500 10px/1 'JetBrains Mono',
+          monospace;
+        letter-spacing: 0.08em;
+      }
+
+      /* Hover system: đủ rõ khi trình chiếu, không làm xô lệch bố cục. */
+      .agenda-card,
+      .compare-card,
+      .benefit,
+      .risk,
+      .formula-box,
+      .code-window,
+      .callout,
+      .pipe-step,
+      .filter-row,
+      .dynamic-item,
+      .summary-card {
+        transition:
+          transform 0.32s var(--hover-ease),
+          border-color 0.25s ease,
+          background-color 0.25s ease,
+          box-shadow 0.32s var(--hover-ease);
+      }
+      .agenda-card h3,
+      .compare-card strong,
+      .benefit h3,
+      .risk h3,
+      .formula-box b,
+      .pipe-step h3,
+      .filter-row b,
+      .dynamic-item h3,
+      .summary-card h3,
+      .diagram-tag,
+      .benefit .icon,
+      .phase {
+        transition:
+          color 0.25s ease,
+          background-color 0.25s ease,
+          border-color 0.25s ease,
+          transform 0.32s var(--hover-ease),
+          box-shadow 0.25s ease;
+      }
+      .agenda-card::after,
+      .dynamic-item .check,
+      .code-head,
+      .code-dots i,
+      .source-links a {
+        transition: all 0.28s var(--hover-ease);
+      }
+      .compare-card,
+      .risk,
+      .formula-box,
+      .pipe-step,
+      .dynamic-item,
+      .summary-card,
+      .code-window,
+      .callout {
+        cursor: default;
+      }
+      .dynamic-item {
+        padding-right: 12px;
+        padding-left: 12px;
+        border-radius: 11px;
+      }
+      .diagram-panel svg g {
+        cursor: pointer;
+      }
+      .diagram-panel svg g rect,
+      .diagram-panel svg g circle,
+      .diagram-panel svg g path,
+      .diagram-panel svg g text {
+        transition:
+          filter 0.25s ease,
+          stroke-width 0.25s ease,
+          opacity 0.25s ease;
+      }
+
+      @media (hover: hover) and (pointer: fine) {
+        .navdots button:hover {
+          box-shadow: 0 0 0 5px var(--red-dim);
+          transform: scale(1.7);
+        }
+        .navbtns button:hover {
+          color: #fff;
+          border-color: var(--red);
+          background: var(--red);
+          box-shadow: 0 9px 22px rgba(189, 21, 21, 0.24);
+          transform: translateY(-4px) scale(1.06);
+        }
+
+        .topic-list li:hover {
+          padding-left: 12px;
+          border-bottom-color: rgba(189, 21, 21, 0.18);
+          background: linear-gradient(90deg, var(--panel-2), rgba(255, 255, 255, 0.72));
+          box-shadow: 0 10px 28px rgba(73, 19, 18, 0.1);
+          transform: translateX(8px) scale(1.01);
+        }
+        .topic-list li:hover h3 {
+          color: var(--red);
+        }
+        .topic-list li:hover .idx,
+        .topic-list li:hover .item-icon {
+          box-shadow: 0 8px 18px rgba(189, 21, 21, 0.24);
+          transform: scale(1.12) rotate(-4deg);
+        }
+
+        .diagram-panel:hover {
+          border-color: rgba(189, 21, 21, 0.48);
+          background: linear-gradient(
+            145deg,
+            #fff 0%,
+            var(--panel) 58%,
+            var(--panel-2) 145%
+          );
+          box-shadow: var(--hover-shadow), var(--hover-ring);
+          transform: translateY(-6px) scale(1.01);
+        }
+        .diagram-panel:hover .diagram-tag {
+          padding: 6px 9px;
+          border-radius: 999px;
+          color: #fff;
+          background: var(--red);
+          box-shadow: 0 7px 16px rgba(189, 21, 21, 0.2);
+          transform: translate(-4px, -4px);
+        }
+        .diagram-panel svg g:hover rect,
+        .diagram-panel svg g:hover circle,
+        .diagram-panel svg g:hover path {
+          filter: drop-shadow(0 5px 7px rgba(189, 21, 21, 0.24));
+          stroke-width: 2.2;
+        }
+        .diagram-panel svg g:hover text {
+          filter: drop-shadow(0 2px 4px rgba(255, 255, 255, 0.9));
+        }
+
+        .agenda-card:hover,
+        .benefit:hover,
+        .risk:hover,
+        .formula-box:hover,
+        .pipe-step:hover,
+        .summary-card:hover {
+          border-color: rgba(189, 21, 21, 0.55);
+          background: linear-gradient(145deg, #fff 42%, var(--panel-2) 145%);
+          box-shadow: var(--hover-shadow), var(--hover-ring);
+          transform: translateY(-8px) scale(1.018);
+        }
+        .agenda-card:hover h3,
+        .benefit:hover h3,
+        .risk:hover h3,
+        .formula-box:hover b,
+        .pipe-step:hover h3,
+        .summary-card:hover h3 {
+          color: var(--red);
+        }
+        .pipe-step.core:hover {
+          color: #fff;
+          border-color: #910e0e;
+          background: #a91010;
+          box-shadow:
+            0 22px 54px rgba(104, 8, 8, 0.24),
+            0 0 0 3px rgba(189, 21, 21, 0.13);
+        }
+        .pipe-step.core:hover h3 {
+          color: #fff;
+        }
+        .agenda-card:hover::after {
+          border-color: rgba(189, 21, 21, 0.25);
+          transform: scale(1.18);
+        }
+        .benefit:hover .icon {
+          color: #fff;
+          background: var(--red);
+          box-shadow: 0 10px 22px rgba(189, 21, 21, 0.25);
+          transform: scale(1.16) rotate(-6deg);
+        }
+        .risk:hover .risk-no,
+        .summary-card:hover .s-num {
+          color: var(--red);
+          text-shadow: 0 0 18px rgba(189, 21, 21, 0.35);
+        }
+        .compare-card:hover {
+          border-color: rgba(189, 21, 21, 0.55);
+          background: var(--panel-2);
+          box-shadow: var(--hover-shadow), var(--hover-ring);
+          transform: translateY(-6px) scale(1.015);
+        }
+        .compare-card:hover strong {
+          color: var(--red);
+        }
+        .compare-card.hot:hover {
+          color: #fff;
+          border-color: #910e0e;
+          background: #a91010;
+        }
+        .compare-card.hot:hover strong {
+          color: #fff;
+        }
+
+        .code-window:hover {
+          box-shadow:
+            0 28px 64px rgba(23, 23, 25, 0.24),
+            0 0 0 3px rgba(189, 21, 21, 0.13);
+          transform: translateY(-6px) scale(1.008);
+        }
+        .code-window:hover .code-head {
+          color: #fff;
+          background: #222225;
+        }
+        .code-window:hover .code-dots i:nth-child(1) {
+          background: #ff625c;
+        }
+        .code-window:hover .code-dots i:nth-child(2) {
+          background: #ffbd44;
+        }
+        .code-window:hover .code-dots i:nth-child(3) {
+          background: #00ca4e;
+        }
+        .callout:hover {
+          color: var(--text);
+          background: var(--panel-2);
+          box-shadow: 0 10px 26px rgba(73, 19, 18, 0.1);
+          transform: translateX(7px);
+        }
+        .filter-row:hover,
+        .dynamic-item:hover {
+          padding-left: 20px;
+          border-bottom-color: rgba(189, 21, 21, 0.18);
+          background: linear-gradient(90deg, var(--panel-2), rgba(255, 255, 255, 0.72));
+          box-shadow: 0 10px 26px rgba(73, 19, 18, 0.09);
+          transform: translateX(7px);
+        }
+        .filter-row:hover b,
+        .dynamic-item:hover h3 {
+          color: var(--red);
+        }
+        .filter-row:hover .phase {
+          color: #fff;
+          background: var(--red);
+          box-shadow: 0 7px 16px rgba(189, 21, 21, 0.2);
+          transform: scale(1.08);
+        }
+        .dynamic-item:hover .check {
+          box-shadow: 0 0 0 5px rgba(25, 112, 74, 0.14);
+          transform: scale(1.12);
+        }
+        .chip:hover {
+          color: #fff;
+          border-color: var(--red);
+          background: var(--red);
+          box-shadow: 0 8px 18px rgba(189, 21, 21, 0.2);
+          transform: translateY(-4px) scale(1.05);
+        }
+        .source-links a:hover {
+          color: var(--red);
+          border-color: var(--red);
+          text-shadow: 0 0 16px rgba(189, 21, 21, 0.2);
+        }
+      }
+
+      @media (max-width: 980px) {
+        .content-grid,
+        .code-layout,
+        .dynamic-layout {
+          grid-template-columns: 1fr;
+          gap: 28px;
+        }
+        .diagram-panel {
+          min-height: 285px;
+        }
+        .agenda-grid,
+        .summary-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .route-formula {
+          grid-template-columns: 1fr;
+        }
+        .operator {
+          transform: rotate(90deg);
+          justify-self: center;
+        }
+        .pipeline {
+          grid-template-columns: 1fr;
+        }
+        .pipeline .arrow {
+          transform: rotate(90deg);
+          justify-self: center;
+        }
+        .slide {
+          height: auto;
+          min-height: 100vh;
+          padding: 10vh 8vw;
+        }
+        html {
+          scroll-snap-type: none;
+        }
+      }
+      @media (max-width: 620px) {
+        .brandmark,
+        .counter,
+        .navdots,
+        .navbtns {
+          display: none;
+        }
+        .agenda-grid,
+        .benefit-grid,
+        .risk-grid,
+        .compare,
+        .summary-grid {
+          grid-template-columns: 1fr;
+        }
+        .filter-row {
+          grid-template-columns: 1fr;
+          gap: 7px;
+        }
+        .phase {
+          justify-self: start;
+        }
+        .hero-meta {
+          gap: 20px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+    <style>
+      /* ===== Bổ sung cho IT-301 Session 01 (giữ hệ thiết kế của mẫu) ===== */
+      :root {
+        --red: #be111c;
+        --red-dim: rgba(190, 17, 28, 0.14);
+      }
+      .brandmark {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        top: 16px;
+      }
+      .brandmark img {
+        height: 26px;
+        width: auto;
+        display: block;
+      }
+      .brandmark .sep {
+        width: 1px;
+        height: 16px;
+        background: var(--line);
+      }
+      .topic-list h3 { font-size: 17px; }
+      .topic-list p, .compare-card p, .benefit p, .risk p, .agenda-card p, .summary-card p, .filter-row p, .pipe-step p { font-size: 14px; }
+      .lead { font-size: clamp(16px, 1.45vw, 19px); }
+      .callout { font-size: 14px; }
+      .kw {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.92em;
+        padding: 1px 6px;
+        border-radius: 6px;
+        background: var(--panel-2);
+        color: var(--red);
+      }
+      .big-num {
+        display: block;
+        margin: 6px 0 4px;
+        font: 700 clamp(28px, 3.2vw, 44px)/1 'Space Grotesk', sans-serif;
+        letter-spacing: -0.03em;
+      }
+      .compare-card.hot .big-num { color: #fff; }
+      .compare-3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+        margin-top: 30px;
+      }
+      .compare-3 .compare-card { min-height: 190px; }
+      .rule-row {
+        display: grid;
+        grid-template-columns: 220px 60px 1fr;
+        align-items: center;
+        gap: 18px;
+        padding: 11px 20px;
+        border-bottom: 1px solid var(--line);
+      }
+      .rule-row .expr {
+        font: 600 20px/1.2 'JetBrains Mono', monospace;
+      }
+      .rule-row .expr s { color: var(--sub); opacity: 0.7; }
+      .rule-row .to { color: var(--red); font: 500 22px/1 'JetBrains Mono', monospace; }
+      .rule-row .res { font: 700 20px/1.2 'JetBrains Mono', monospace; color: var(--red); }
+      .rule-row .why { display: block; margin-top: 4px; color: var(--sub); font: 400 13px/1.45 Inter, sans-serif; }
+      .formula-box b.mono-b { font-family: 'JetBrains Mono', monospace; font-size: 17px; }
+      .route-formula.five { grid-template-columns: repeat(7, auto); }
+      .mini-table { width: 100%; border-collapse: collapse; margin-top: 18px; font-size: 14px; }
+      .mini-table th { text-align: left; padding: 10px 12px; color: var(--sub); font: 600 11px/1.3 'JetBrains Mono', monospace; letter-spacing: 0.08em; text-transform: uppercase; border-bottom: 1px solid var(--line); }
+      .mini-table td { padding: 11px 12px; border-bottom: 1px solid var(--line); font-family: 'JetBrains Mono', monospace; }
+      .mini-table td.up { color: var(--red); font-weight: 700; }
+      .mini-table td.ok { color: var(--green); font-weight: 700; }
+      .diagram-panel { min-height: 330px; }
+      @media (max-width: 980px) {
+        .compare-3 { grid-template-columns: 1fr; }
+        .rule-row { grid-template-columns: 1fr; gap: 6px; }
+      }
+      .def {
+        margin-top: 18px;
+        padding: 16px 20px;
+        border-left: 3px solid var(--red);
+        border-radius: 0 12px 12px 0;
+        background: var(--panel);
+      }
+      .def .lbl {
+        display: block;
+        margin-bottom: 6px;
+        color: var(--red);
+        font: 600 11px/1 'JetBrains Mono', monospace;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .def p { margin: 0; color: var(--ink); font-size: clamp(15px, 1.3vw, 17px); line-height: 1.55; }
+      .def p + p { margin-top: 6px; }
+      .part-tag {
+        display: inline-block;
+        margin-left: 8px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: var(--panel-2);
+        color: var(--red);
+        font: 600 10px/1.6 'JetBrains Mono', monospace;
+        letter-spacing: 0.08em;
+      }
+      .mini-table td.txt { font-family: Inter, sans-serif; }
+      .mini-table.tight td { padding: 9px 12px; }
+      .pipeline .pipe-step { min-height: 170px; }
+      .pipeline .pipe-step code { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+      .two-code { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 26px; }
+      .two-code .code-window pre { font-size: 12.5px; }
+      .count-note { display: block; margin-top: 10px; font: 600 13px/1.4 'JetBrains Mono', monospace; color: var(--red); }
+      .count-note.ok { color: var(--green); }
+      @media (max-width: 980px) { .two-code { grid-template-columns: 1fr; } }
+      .ex-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: var(--red);
+        color: #fff;
+        font: 600 10.5px/1.4 'JetBrains Mono', monospace;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      .ex-tag::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #fff; }
+      .def.ex { background: var(--panel-2); }
+      .def.ex .lbl::before { content: '● '; }
+      .ex-tag { align-self: flex-start; width: fit-content; }
+    </style>
+  </head>
+  <body>
+    <div id="progress"></div>
+    <div class="brandmark">
+      <img src="https://qldt.rikkei.edu.vn/re-logo.png" alt="Rikkei Education" />
+      <span class="sep"></span>
+      <span>IT-301 CTDL &amp; GT <span>·</span> Session 10</span>
+    </div>
+    <div class="navdots" id="navdots" aria-label="Điều hướng slide"></div>
+    <div class="counter"><b id="curNum">01</b> / <span id="totalNum">21</span></div>
+    <div class="navbtns">
+      <button id="prevBtn" type="button" aria-label="Slide trước">&#8593;</button>
+      <button id="nextBtn" type="button" aria-label="Slide tiếp theo">&#8595;</button>
+    </div>
+
+    <main class="deck" id="deck">
+      <!-- ===== MỞ ĐẦU ===== -->
+      <section class="slide" id="hero" data-title="Mở đầu" data-chapter="S10">
+        <div class="eyebrow hero-kicker"><span class="dash"></span>Session 10 · Bài giảng trên lớp</div>
+        <h1 class="hero-title display">Ngăn xếp, hàng đợi <span class="accent">và deque</span></h1>
+        <p class="hero-sub">Trong kho, thùng xếp chồng trên pallet thì lấy thùng trên cùng trước; đơn hàng vào hàng chờ soạn thì đơn đến trước soạn trước. Dùng list cho hàng chờ 100.000 đơn, soạn hết hàng mất gần 0,9 giây; deque chỉ mất khoảng 0,002 giây. Thứ tự lấy ra nào cần cấu trúc nào?</p>
+        <svg id="hero-svg" viewBox="0 0 760 250" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Ngăn xếp lấy phần tử vào sau cùng, hàng đợi lấy phần tử vào trước nhất"></svg>
+        <div class="hero-meta">
+          <div><b>04</b>phần kiến thức</div>
+          <div><b>21</b>slide</div>
+          <div><b>01</b>ví dụ xuyên suốt</div>
+        </div>
+        <div class="hint">↓ CUỘN HOẶC DÙNG PHÍM MŨI TÊN</div>
+      </section>
+
+      <section class="slide" data-title="Bản đồ kiến thức" data-chapter="00">
+        <div class="eyebrow"><span class="dash"></span>Bản đồ kiến thức</div>
+        <h2 class="slide-title display">Ba ADT phân biệt bằng <span class="accent">thứ tự lấy ra</span></h2>
+        <div class="pipeline">
+          <article class="pipe-step"><span class="step">PHẦN I</span><h3>Ngăn xếp</h3><p>Vào sau ra trước; cài bằng list hoặc danh sách liên kết.</p></article>
+          <span class="arrow">→</span>
+          <article class="pipe-step"><span class="step">PHẦN II</span><h3>Ứng dụng ngăn xếp</h3><p>Kiểm tra ngoặc, hoàn tác và làm lại, quay lại và tiến tới.</p></article>
+          <span class="arrow">→</span>
+          <article class="pipe-step core"><span class="step">PHẦN III</span><h3>Hàng đợi</h3><p>Vào trước ra trước; vì sao list.pop(0) chậm; cài có head và tail.</p></article>
+          <span class="arrow">→</span>
+          <article class="pipe-step"><span class="step">PHẦN IV</span><h3>Deque và cách chọn</h3><p>Thêm, lấy O(1) ở hai đầu; maxlen; bảng chọn cấu trúc.</p></article>
+        </div>
+        <div class="callout" style="max-width: 1000px">Câu hỏi trung tâm của cả buổi: <b>bài toán cần lấy ra phần tử vào sau cùng, vào trước nhất, hay ở cả hai đầu, và cách cài nào làm thao tác đó trong O(1)?</b></div>
+      </section>
+
+      <section class="slide" data-title="Ví dụ xuyên suốt" data-chapter="00">
+        <div class="code-layout">
+          <div>
+            <div class="eyebrow"><span class="dash"></span>Ví dụ thực tiễn xuyên suốt buổi học</div>
+            <h2 class="slide-title display">Kho hàng: <span class="accent">pallet, hàng chờ soạn đơn, nhập kho</span></h2>
+            <p class="lead">Mọi khái niệm trong buổi được áp dụng lên kho của một cửa hàng trực tuyến.</p>
+            <table class="mini-table tight">
+              <thead><tr><th>Dữ liệu</th><th>Giá trị mẫu</th></tr></thead>
+              <tbody>
+                <tr><td>pallet</td><td>thùng T1, T2, T3 xếp chồng</td></tr>
+                <tr><td>pick_orders</td><td>DH501, DH502, DH503 chờ soạn</td></tr>
+                <tr><td>stock</td><td>100 <span class="txt" style="font-family: Inter">(tồn kho, có hoàn tác)</span></td></tr>
+                <tr><td>recent</td><td class="txt">3 sản phẩm khách vừa xem</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <ul class="topic-list">
+            <li><span class="idx">A</span><div><h3>ArrayStack · LinkedStack</h3><p>Thùng xếp sau cùng nằm trên cùng, được lấy trước.</p></div></li>
+            <li><span class="idx">B</span><div><h3>is_balanced · hoàn tác</h3><p>Công thức tính giá có ngoặc; hoàn tác lần nhập kho.</p></div></li>
+            <li><span class="idx">C</span><div><h3>LinkedQueue</h3><p>Đơn đến trước được soạn trước.</p></div></li>
+            <li><span class="idx">D</span><div><h3>deque · maxlen</h3><p>Đơn gấp chen lên đầu; giữ 3 sản phẩm xem gần nhất.</p></div></li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ===== PHẦN 01 · NGĂN XẾP ===== -->
+      <section class="slide" data-title="Stack là gì" data-chapter="01">
+        <div class="content-grid">
+          <div>
+            <div class="eyebrow"><span class="dash"></span>Phần I · Ngăn xếp</div>
+            <h2 class="slide-title display">Vào sau, <span class="accent">ra trước</span> (LIFO)</h2>
+            <div class="def"><span class="lbl">Định nghĩa</span><p><b>Ngăn xếp (stack)</b> là ADT chỉ cho thêm và lấy ở một đầu gọi là <b>đỉnh</b>: <span class="kw">push</span> đặt lên đỉnh, <span class="kw">pop</span> lấy phần tử ở đỉnh, <span class="kw">peek</span> xem đỉnh mà không lấy, <span class="kw">is_empty</span> kiểm tra rỗng.</p></div>
+            <div class="def ex"><span class="lbl">Ví dụ thực tiễn · pallet</span><p>Xếp thùng T1, T2, T3 lên pallet. Muốn lấy thùng thì lấy T3 trên cùng trước, rồi T2, cuối cùng T1.</p></div>
+          </div>
+          <div class="diagram-panel"><span class="diagram-tag">Ví dụ thực tiễn · push T1, T2, T3 rồi pop</span><svg class="diagram" data-diagram="stack" viewBox="0 0 420 300"></svg></div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="ArrayStack" data-chapter="01">
+        <div class="code-layout">
+          <div>
+            <div class="eyebrow"><span class="dash"></span>Phần I · Cách cài thứ nhất</div>
+            <h2 class="slide-title display">Cài bằng list: <span class="accent">đỉnh là cuối list</span></h2>
+            <div class="def"><span class="lbl">Quy tắc</span><p>push dùng <span class="kw">append</span>, pop dùng <span class="kw">pop()</span> ở cuối: theo Session 06 đều O(1), không phải dịch phần tử nào. Rỗng mà pop hoặc peek thì báo <span class="kw">IndexError</span>.</p></div>
+            <div class="def ex"><span class="lbl">Ví dụ thực tiễn</span><p>Sau ba lần push: peek() là "T3"; pop() hai lần lấy "T3" rồi "T2"; pallet còn 1 thùng là T1.</p></div>
+          </div>
+          <div class="code-window">
+            <div class="code-head"><span>Ví dụ thực tiễn · array_stack.py</span><span class="code-dots"><i></i><i></i><i></i></span></div>
+            <pre><span class="c-key">class</span> ArrayStack:
+    <span class="c-key">def</span> __init__(self):
+        self._items = []
+
+    <span class="c-key">def</span> push(self, value):
+        self._items.append(value)       <span class="c-note"># O(1) khấu hao</span>
+
+    <span class="c-key">def</span> pop(self):
+        <span class="c-key">if</span> self.is_empty():
+            <span class="c-key">raise</span> IndexError(<span class="c-val">"ngăn xếp rỗng"</span>)
+        <span class="c-key">return</span> self._items.pop()       <span class="c-note"># O(1)</span>
+
+    <span class="c-key">def</span> peek(self):
+        <span class="c-key">if</span> self.is_empty():
+            <span class="c-key">raise</span> IndexError(<span class="c-val">"ngăn xếp rỗng"</span>)
+        <span class="c-key">return</span> self._items[-1]
+
+    <span class="c-key">def</span> is_empty(self):
+        <span class="c-key">return</span> len(self._items) == 0</pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="LinkedStack" data-chapter="01">
+        <div class="code-layout">
+          <div>
+            <div class="eyebrow"><span class="dash"></span>Phần I · Cách cài thứ hai</div>
+            <h2 class="slide-title display">Cài bằng danh sách liên kết: <span class="accent">đỉnh là head</span></h2>
+            <div class="def"><span class="lbl">Quy tắc</span><p>push là thêm vào đầu, pop là bỏ ở đầu: theo Session 08 đều O(1). Cùng một ADT, hai cách cài; mã dùng ngăn xếp chỉ gọi push, pop, peek nên không phải sửa khi đổi cách cài.</p></div>
+            <div class="def ex"><span class="lbl">Ví dụ thực tiễn</span><p>push T1, T2, T3 rồi pop ba lần: T3, T2, T1. pop thêm lần nữa báo IndexError: ngăn xếp rỗng.</p></div>
+          </div>
+          <div class="code-window">
+            <div class="code-head"><span>Ví dụ thực tiễn · linked_stack.py</span><span class="code-dots"><i></i><i></i><i></i></span></div>
+            <pre><span class="c-key">class</span> LinkedStack:
+    <span class="c-key">def</span> __init__(self):
+        self.head = None
+        self._size = 0
+
+    <span class="c-key">def</span> push(self, value):
+        self.head = Node(value, self.head)   <span class="c-note"># thêm vào đầu</span>
+        self._size += 1
+
+    <span class="c-key">def</span> pop(self):
+        <span class="c-key">if</span> self.head <span class="c-key">is</span> None:
+            <span class="c-key">raise</span> IndexError(<span class="c-val">"ngăn xếp rỗng"</span>)
+        value = self.head.value
+        self.head = self.head.next            <span class="c-note"># bỏ ở đầu</span>
+        self._size -= 1
+        <span class="c-key">return</span> value</pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Lỗi phần I" data-chapter="01">
+        <div class="eyebrow"><span class="dash"></span>Phần I · Lỗi thường gặp</div>
+        <h2 class="slide-title display">Chọn sai <span class="accent">đầu làm đỉnh</span> hoặc quên <span class="accent">trường hợp rỗng</span></h2>
+        <div class="risk-grid">
+          <article class="risk"><span class="risk-no">LỖI 01</span><h3>Lấy đỉnh bằng pop(0)</h3><p>Với list ["T1", "T2", "T3"], <span class="kw">pop(0)</span> lấy T1 là thùng dưới cùng: sai thứ tự, lại còn O(n) vì phải dịch.</p><span class="mitigation">→ list: đỉnh là cuối, dùng append và pop()</span></article>
+          <article class="risk"><span class="risk-no">LỖI 02</span><h3>Đỉnh là tail của danh sách đơn</h3><p>Thêm ở tail thì O(1), nhưng bỏ ở tail phải duyệt tìm nút đứng trước: pop thành O(n).</p><span class="mitigation">→ danh sách liên kết: đỉnh là head</span></article>
+          <article class="risk"><span class="risk-no">LỖI 03</span><h3>Không kiểm tra rỗng</h3><p>ArrayStack rỗng mà pop thì list báo "pop from empty list", người dùng lớp không hiểu lỗi của ngăn xếp nào.</p><span class="mitigation">→ is_empty() trước, báo IndexError("ngăn xếp rỗng")</span></article>
+        </div>
+      </section>
+
+      <!-- ===== PHẦN 02 · ỨNG DỤNG ===== -->
+      <section class="slide" data-title="Kiểm tra ngoặc" data-chapter="02">
+        <div class="content-grid">
+          <div>
+            <div class="eyebrow"><span class="dash"></span>Phần II · Ứng dụng 1</div>
+            <h2 class="slide-title display">Ngoặc mở vào ngăn xếp, ngoặc đóng <span class="accent">phải khớp đỉnh</span></h2>
+            <div class="def"><span class="lbl">Quy trình</span><p>Duyệt từng ký tự: gặp ngoặc mở thì push; gặp ngoặc đóng thì ngăn xếp phải khác rỗng và đỉnh phải là ngoặc mở cùng loại, nếu không thì sai. Duyệt xong ngăn xếp phải rỗng.</p></div>
+            <div class="def ex"><span class="lbl">Ví dụ thực tiễn · công thức tính giá</span><p>Ô công thức "(gia * [so_luong + 1])" hợp lệ; "(gia * [so_luong + 1)]" sai vì ")" gặp đỉnh là "[".</p></div>
+          </div>
+          <div class="diagram-panel"><span class="diagram-tag">Ví dụ thực tiễn · ( [ ] ) duyệt từng ký tự</span><svg class="diagram" data-diagram="brackets" viewBox="0 0 420 300"></svg></div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="is_balanced" data-chapter="02">
+        <div class="code-layout">
+          <div>
+            <div class="eyebrow"><span class="dash"></span>Phần II · Viết thành Python</div>
+            <h2 class="slide-title display">Một vòng duyệt, <span class="accent">ba cách sai</span> bị bắt</h2>
+            <span class="ex-tag">Ví dụ thực tiễn · kiểm tra công thức giá</span>
+            <table class="mini-table tight" style="margin-top: 8px">
+              <thead><tr><th>Công thức</th><th>Kết quả</th><th>Lý do</th></tr></thead>
+              <tbody>
+                <tr><td>(gia * [so_luong + 1])</td><td class="ok">True</td><td class="txt">mọi ngoặc khớp</td></tr>
+                <tr><td>(gia * [so_luong + 1)]</td><td class="up">False</td><td class="txt">sai loại</td></tr>
+                <tr><td>((gia + phi)</td><td class="up">False</td><td class="txt">thừa ngoặc mở</td></tr>
+                <tr><td>gia + phi)</td><td class="up">False</td><td class="txt">đóng khi rỗng</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="code-window">
+            <div class="code-head"><span>Ví dụ thực tiễn · is_balanced.py</span><span class="code-dots"><i></i><i></i><i></i></span></div>
+            <pre><span class="c-key">def</span> is_balanced(text):
+    pairs = {<span class="c-val">")"</span>: <span class="c-val">"("</span>, <span class="c-val">"]"</span>: <span class="c-val">"["</span>, <span class="c-val">"}"</span>: <span class="c-val">"{"</span>}
+    stack = []
+    <span class="c-key">for</span> ch <span class="c-key">in</span> text:
+        <span class="c-key">if</span> ch <span class="c-key">in</span> <span class="c-val">"([{"</span>:
+            stack.append(ch)                 <span class="c-note"># push</span>
+        <span class="c-key">elif</span> ch <span class="c-key">in</span> <span class="c-val">")]}"</span>:
+            <span class="c-key">if not</span> stack <span class="c-key">or</span> stack.pop() != pairs[ch]:
+                <span class="c-key">return</span> False
+    <span class="c-key">return not</span> stack                     <span class="c-note"># phải rỗng</span></pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Hoàn tác và làm lại" data-chapter="02">
+        <div class="content-grid">
+          <div>
+            <div class="eyebrow"><span class="dash"></span>Phần II · Ứng dụng 2</div>
+            <h2 class="slide-title display">Hoàn tác và làm lại bằng <span class="accent">hai ngăn xếp</span></h2>
+            <div class="def"><span class="lbl">Quy tắc</span><p>Thao tác mới: push vào <span class="kw">undo</span>, xóa sạch <span class="kw">redo</span>. Hoàn tác: pop từ undo, đảo thao tác, push sang redo. Làm lại: pop từ redo, làm lại thao tác, push về undo.</p></div>
+            <div class="def"><span class="lbl">Cùng kiểu</span><p>Nút Quay lại, Tiến tới khi xem sản phẩm cũng là hai ngăn xếp: một giữ trang đã qua, một giữ trang vừa lùi khỏi.</p></div>
+          </div>
+          <div>
+            <span class="ex-tag">Ví dụ thực tiễn · tồn kho ban đầu 100</span>
+            <table class="mini-table" style="margin-top: 8px">
+              <thead><tr><th>Việc</th><th>stock</th><th>undo</th><th>redo</th></tr></thead>
+              <tbody>
+                <tr><td class="txt">nhập +20, xuất −5, nhập +10</td><td>125</td><td>[20, -5, 10]</td><td>[]</td></tr>
+                <tr><td class="txt">hoàn tác</td><td>115</td><td>[20, -5]</td><td>[10]</td></tr>
+                <tr><td class="txt">làm lại</td><td class="ok">125</td><td>[20, -5, 10]</td><td>[]</td></tr>
+              </tbody>
+            </table>
+            <div class="callout">Mỗi lần hoàn tác hay làm lại chỉ một push và một pop: O(1), dù lịch sử dài bao nhiêu.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Lỗi phần II" data-chapter="02">
+        <div class="eyebrow"><span class="dash"></span>Phần II · Lỗi thường gặp</div>
+        <h2 class="slide-title display">Đếm ngoặc thay vì ghép, quên <span class="accent">xóa redo</span></h2>
+        <div class="risk-grid">
+          <article class="risk"><span class="risk-no">LỖI 01</span><h3>Chỉ đếm số ngoặc mở và đóng</h3><p>"(gia * [so_luong + 1)]" có đủ cặp về số lượng nên phép đếm báo đúng, nhưng thứ tự sai.</p><span class="mitigation">→ dùng ngăn xếp để ghép từng ngoặc đóng với đỉnh</span></article>
+          <article class="risk"><span class="risk-no">LỖI 02</span><h3>Quên kiểm tra rỗng ở cuối</h3><p>"((gia + phi)" duyệt xong không gặp lỗi nào, nhưng còn một "(" trong ngăn xếp.</p><span class="mitigation">→ return not stack</span></article>
+          <article class="risk"><span class="risk-no">LỖI 03</span><h3>Không xóa redo khi có thao tác mới</h3><p>Hoàn tác +10, nhập +7, rồi bấm làm lại: +10 cũ quay về, tồn kho lệch so với thực tế.</p><span class="mitigation">→ thao tác mới thì redo.clear()</span></article>
+        </div>
+      </section>
+
+      <!-- ===== PHẦN 03 · HÀNG ĐỢI ===== -->
+      <section class="slide" data-title="Queue là gì" data-chapter="03">
+        <div class="content-grid">
+          <div>
+            <div class="eyebrow"><span class="dash"></span>Phần III · Hàng đợi</div>
+            <h2 class="slide-title display">Vào trước, <span class="accent">ra trước</span> (FIFO)</h2>
+            <div class="def"><span class="lbl">Định nghĩa</span><p><b>Hàng đợi (queue)</b> là ADT thêm ở <b>cuối hàng</b> và lấy ở <b>đầu hàng</b>: <span class="kw">enqueue</span> đưa vào cuối, <span class="kw">dequeue</span> lấy ra ở đầu, <span class="kw">peek</span> xem đầu hàng, <span class="kw">is_empty</span> kiểm tra rỗng.</p></div>
+            <div class="def ex"><span class="lbl">Ví dụ thực tiễn · hàng chờ soạn đơn</span><p>DH501, DH502, DH503 đến lần lượt. Nhân viên soạn DH501 trước, đơn mới DH504 xếp sau DH503.</p></div>
+          </div>
+          <div class="diagram-panel"><span class="diagram-tag">Ví dụ thực tiễn · enqueue ở cuối, dequeue ở đầu</span><svg class="diagram" data-diagram="queue" viewBox="0 0 420 300"></svg></div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="list.pop(0) chậm" data-chapter="03">
+        <div class="content-grid">
+          <div>
+            <div class="eyebrow"><span class="dash"></span>Phần III · Cách cài dễ nghĩ ra nhất</div>
+            <h2 class="slide-title display">list với pop(0): <span class="accent">mỗi lần lấy dịch cả hàng</span></h2>
+            <div class="def"><span class="lbl">Vì sao chậm</span><p>append ở cuối là O(1), nhưng <span class="kw">pop(0)</span> phải dịch n − 1 phần tử lên một ô (Session 06). Soạn hết n đơn tốn khoảng n²/2 lần dịch.</p></div>
+            <p class="lead" style="margin-top: 12px; font-size: 14px">Tạo sẵn hàng n đơn (không tính giờ), lấy ở đầu tới khi hàng rỗng; CPython 3.12.3, Linux x86_64, 5 lần thử, lấy trung vị, trên máy đo này; máy khác cho số khác, điều cần nhìn là tỉ lệ khi n gấp đôi.</p>
+          </div>
+          <div>
+            <span class="ex-tag">Ví dụ thực tiễn · soạn hết hàng chờ n đơn</span>
+            <table class="mini-table" style="margin-top: 8px">
+              <thead><tr><th>n</th><th>list.pop(0) tới hết</th><th>deque.popleft() tới hết</th></tr></thead>
+              <tbody><tr><td>50.000</td><td>0,23 s</td><td class="ok">0,001 s</td></tr><tr><td>100.000</td><td>0,85 s</td><td class="ok">0,002 s</td></tr><tr><td>200.000</td><td class="up">3,55 s</td><td class="ok">0,004 s</td></tr></tbody>
+            </table>
+            <div class="callout">n gấp đôi: list chậm khoảng gấp bốn (mỗi pop(0) O(n), cả hàng O(n²)); deque chỉ gấp đôi (mỗi popleft O(1), cả hàng O(n)). deque học ở Phần IV.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="LinkedQueue" data-chapter="03">
+        <div class="code-layout">
+          <div>
+            <div class="eyebrow"><span class="dash"></span>Phần III · Cài bằng danh sách liên kết</div>
+            <h2 class="slide-title display">Thêm ở <span class="accent">tail</span>, lấy ở <span class="accent">head</span>: cả hai O(1)</h2>
+            <div class="def"><span class="lbl">Quy tắc</span><p>enqueue chính là add_last có tail, dequeue chính là remove_first của Session 08. Lấy hết đơn thì head thành None, phải đặt cả tail về None.</p></div>
+            <div class="def ex"><span class="lbl">Ví dụ thực tiễn</span><p>enqueue DH501, DH502, DH503; dequeue hai lần được DH501, DH502. Soạn nốt DH503 rồi nhận DH504: head và tail cùng là DH504.</p></div>
+          </div>
+          <div class="code-window">
+            <div class="code-head"><span>Ví dụ thực tiễn · linked_queue.py</span><span class="code-dots"><i></i><i></i><i></i></span></div>
+            <pre>    <span class="c-key">def</span> enqueue(self, value):
+        node = Node(value)
+        <span class="c-key">if</span> self.tail <span class="c-key">is</span> None:
+            self.head = self.tail = node
+        <span class="c-key">else</span>:
+            self.tail.next = node
+            self.tail = node
+        self._size += 1
+
+    <span class="c-key">def</span> dequeue(self):
+        <span class="c-key">if</span> self.head <span class="c-key">is</span> None:
+            <span class="c-key">raise</span> IndexError(<span class="c-val">"hàng đợi rỗng"</span>)
+        value = self.head.value
+        self.head = self.head.next
+        <span class="c-key">if</span> self.head <span class="c-key">is</span> None:        <span class="c-note"># vừa lấy đơn cuối cùng</span>
+            self.tail = None
+        self._size -= 1
+        <span class="c-key">return</span> value</pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Lỗi phần III" data-chapter="03">
+        <div class="eyebrow"><span class="dash"></span>Phần III · Lỗi thường gặp</div>
+        <h2 class="slide-title display">Sai <span class="accent">đầu nào thêm, đầu nào lấy</span>, quên tail</h2>
+        <div class="risk-grid">
+          <article class="risk"><span class="risk-no">LỖI 01</span><h3>Dùng list.pop(0) cho hàng chờ lớn</h3><p>Kết quả đúng nên khó phát hiện; hàng chờ 100.000 đơn soạn hết tốn khoảng 5 tỉ lần dịch.</p><span class="mitigation">→ LinkedQueue hoặc deque</span></article>
+          <article class="risk"><span class="risk-no">LỖI 02</span><h3>Không đặt tail = None khi hàng rỗng</h3><p>Lấy hết đơn rồi enqueue DH504: tail cũ vẫn trỏ đơn đã soạn, DH504 gắn vào nút đã bị tách, head vẫn là None.</p><span class="mitigation">→ head thành None thì tail cũng None</span></article>
+          <article class="risk"><span class="risk-no">LỖI 03</span><h3>Thêm ở head, lấy ở tail</h3><p>Vẫn là FIFO, nhưng lấy ở tail của danh sách đơn phải duyệt tìm nút trước: dequeue thành O(n).</p><span class="mitigation">→ thêm ở tail, lấy ở head</span></article>
+        </div>
+      </section>
+
+      <!-- ===== PHẦN 04 · DEQUE ===== -->
+      <section class="slide" data-title="Deque" data-chapter="04">
+        <div class="content-grid">
+          <div>
+            <div class="eyebrow"><span class="dash"></span>Phần IV · Hàng đợi hai đầu</div>
+            <h2 class="slide-title display">collections.deque: <span class="accent">O(1) ở cả hai đầu</span></h2>
+            <div class="def"><span class="lbl">Định nghĩa</span><p><b>Deque</b> cho thêm và lấy ở cả hai đầu: <span class="kw">append</span>, <span class="kw">pop</span> bên phải; <span class="kw">appendleft</span>, <span class="kw">popleft</span> bên trái, đều O(1). Ý tưởng bên trong gần với danh sách liên kết đôi của Session 08.</p></div>
+            <div class="def ex"><span class="lbl">Ví dụ thực tiễn · đơn gấp</span><p>Hàng chờ DH501, DH502: <span class="kw">appendleft("DH999")</span> chen đơn gấp lên đầu, <span class="kw">append("DH503")</span> thêm đơn thường vào cuối.</p></div>
+          </div>
+          <div class="diagram-panel"><span class="diagram-tag">Ví dụ thực tiễn · bốn thao tác ở hai đầu</span><svg class="diagram" data-diagram="deque" viewBox="0 0 420 300"></svg></div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Deque làm stack, queue" data-chapter="04">
+        <div class="code-layout">
+          <div>
+            <div class="eyebrow"><span class="dash"></span>Phần IV · Dùng trong thực tế</div>
+            <h2 class="slide-title display">Một deque, <span class="accent">ba cách dùng</span></h2>
+            <div class="def"><span class="lbl">Quy tắc</span><p>Làm ngăn xếp: append và pop. Làm hàng đợi: append và popleft. Cần thêm hoặc lấy ở cả hai đầu: dùng đủ bốn thao tác. <span class="kw">deque(maxlen=N)</span> tự bỏ phần tử ở đầu bên kia khi đầy.</p></div>
+            <div class="def ex"><span class="lbl">Ví dụ thực tiễn · 3 sản phẩm xem gần nhất</span><p>Khách xem SP1001 đến SP1004; deque giới hạn 3 phần tử chỉ còn SP1002, SP1003, SP1004.</p></div>
+          </div>
+          <div class="code-window">
+            <div class="code-head"><span>Ví dụ thực tiễn · kho_deque.py</span><span class="code-dots"><i></i><i></i><i></i></span></div>
+            <pre><span class="c-key">from</span> collections <span class="c-key">import</span> deque
+
+pick_orders = deque([<span class="c-val">"DH501"</span>, <span class="c-val">"DH502"</span>])
+pick_orders.appendleft(<span class="c-val">"DH999"</span>)     <span class="c-note"># đơn gấp lên đầu</span>
+pick_orders.append(<span class="c-val">"DH503"</span>)         <span class="c-note"># đơn thường vào cuối</span>
+print(pick_orders.popleft())        <span class="c-note"># DH999</span>
+
+recent = deque(maxlen=3)
+<span class="c-key">for</span> sp <span class="c-key">in</span> [<span class="c-val">"SP1001"</span>, <span class="c-val">"SP1002"</span>, <span class="c-val">"SP1003"</span>, <span class="c-val">"SP1004"</span>]:
+    recent.append(sp)
+print(list(recent))   <span class="c-note"># ['SP1002', 'SP1003', 'SP1004']</span></pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Bảng chọn" data-chapter="04">
+        <div class="eyebrow"><span class="dash"></span>Phần IV · Chọn cấu trúc theo bài toán</div>
+        <h2 class="slide-title display">Hỏi trước: <span class="accent">lấy ra phần tử nào?</span></h2>
+        <span class="ex-tag">Ví dụ thực tiễn · các việc trong kho</span>
+        <table class="mini-table" style="max-width: 1100px; margin-top: 8px">
+          <thead><tr><th>Bài toán</th><th>Lấy ra</th><th>Chọn</th><th>Cài trong Python</th></tr></thead>
+          <tbody>
+            <tr><td class="txt">Lấy thùng trên pallet; hoàn tác nhập kho</td><td class="txt">vào sau cùng</td><td>Stack</td><td>list (append, pop) hoặc deque</td></tr>
+            <tr><td class="txt">Soạn đơn theo thứ tự đến</td><td class="txt">vào trước nhất</td><td>Queue</td><td>deque (append, popleft)</td></tr>
+            <tr><td class="txt">Đơn gấp chen đầu, đơn thường vào cuối</td><td class="txt">ở cả hai đầu</td><td>Deque</td><td>deque đủ bốn thao tác</td></tr>
+            <tr><td class="txt">Chỉ giữ N sản phẩm xem gần nhất</td><td class="txt">bỏ cái cũ nhất khi đầy</td><td>Deque có maxlen</td><td>deque(maxlen=N)</td></tr>
+            <tr><td class="txt">Hay lấy phần tử thứ k bất kỳ</td><td class="txt">theo chỉ số</td><td class="up">không phải ba cấu trúc này</td><td>list (truy cập O(1))</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="slide" data-title="Lỗi phần IV" data-chapter="04">
+        <div class="eyebrow"><span class="dash"></span>Phần IV · Lỗi thường gặp</div>
+        <h2 class="slide-title display">Nhầm <span class="accent">pop với popleft</span>, nhầm deque là list</h2>
+        <div class="risk-grid">
+          <article class="risk"><span class="risk-no">LỖI 01</span><h3>Dùng pop() cho hàng đợi</h3><p>Hàng chờ deque DH501, DH502, DH503: <span class="kw">pop()</span> lấy DH503 là đơn đến sau cùng, sai thứ tự soạn.</p><span class="mitigation">→ hàng đợi lấy bằng popleft()</span></article>
+          <article class="risk"><span class="risk-no">LỖI 02</span><h3>Lấy phần tử giữa deque thường xuyên</h3><p>deque nhanh ở hai đầu, còn truy cập ô ở giữa là O(n); dùng deque thay list cho bảng tra theo vị trí là chậm đi.</p><span class="mitigation">→ hay truy cập theo chỉ số thì giữ list</span></article>
+          <article class="risk"><span class="risk-no">LỖI 03</span><h3>Quên maxlen cho lịch sử</h3><p>Lưu mọi sản phẩm khách từng xem rồi cắt <span class="kw">[-3:]</span> mỗi lần hiển thị: bộ nhớ tăng mãi theo số lượt xem.</p><span class="mitigation">→ deque(maxlen=3) tự bỏ cái cũ nhất</span></article>
+        </div>
+      </section>
+
+      <!-- ===== TỔNG KẾT ===== -->
+      <section class="slide" data-title="Bảng tra cứu" data-chapter="END">
+        <div class="eyebrow"><span class="dash"></span>Tổng kết · Bảng tra cứu</div>
+        <h2 class="slide-title display">Thao tác và chi phí <span class="accent">của từng cách cài</span></h2>
+        <table class="mini-table tight" style="max-width: 1100px">
+          <thead><tr><th>ADT</th><th>Thêm</th><th>Lấy</th><th>Cách cài tốt</th><th>Chi phí</th><th>Cách cài nên tránh</th></tr></thead>
+          <tbody>
+            <tr><td>Stack</td><td>push</td><td>pop, peek</td><td class="txt">list: đỉnh ở cuối · liên kết: đỉnh là head</td><td class="ok">O(1)</td><td class="txt">list với pop(0); liên kết với đỉnh là tail</td></tr>
+            <tr><td>Queue</td><td>enqueue</td><td>dequeue</td><td class="txt">liên kết: thêm ở tail, lấy ở head · deque</td><td class="ok">O(1)</td><td class="txt">list với pop(0)</td></tr>
+            <tr><td>Deque</td><td>append, appendleft</td><td>pop, popleft</td><td>collections.deque</td><td class="ok">O(1) hai đầu</td><td class="txt">list với insert(0, x)</td></tr>
+            <tr><td class="txt">Kiểm tra ngoặc</td><td colspan="2" class="txt">push ngoặc mở, pop khi gặp ngoặc đóng</td><td>list làm stack</td><td>O(n) cả chuỗi</td><td class="txt">chỉ đếm số ngoặc</td></tr>
+            <tr><td class="txt">Hoàn tác, làm lại</td><td colspan="2" class="txt">hai stack undo và redo</td><td>list làm stack</td><td class="ok">O(1) mỗi lần</td><td class="txt">quên xóa redo</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="slide" id="outro" data-title="Tổng kết" data-chapter="END">
+        <div class="outro-mark">⇄</div>
+        <div class="eyebrow"><span class="dash"></span>Tổng kết Session 10</div>
+        <h2 class="outro-title display">Chọn cấu trúc bằng <span class="accent">bốn câu hỏi</span></h2>
+        <div class="summary-grid" style="width: min(1040px, 100%)">
+          <article class="summary-card"><div class="s-num">01</div><h3>Lấy ra cái nào?</h3><p>Vào sau cùng: stack. Vào trước nhất: queue. Cả hai đầu: deque.</p></article>
+          <article class="summary-card"><div class="s-num">02</div><h3>Đầu nào là đỉnh, đầu hàng?</h3><p>Chọn đầu mà cách cài thêm và lấy được trong O(1).</p></article>
+          <article class="summary-card"><div class="s-num">03</div><h3>Rỗng thì sao?</h3><p>pop, dequeue khi rỗng báo IndexError rõ ràng; lấy hết thì đặt lại tail.</p></article>
+          <article class="summary-card"><div class="s-num">04</div><h3>Có cần giới hạn?</h3><p>Chỉ giữ N phần tử gần nhất: deque(maxlen=N).</p></article>
+        </div>
+      </section>
+    </main>
+    <script>
+      const NS = 'http://www.w3.org/2000/svg';
+      const RED = '#be111c';
+      const GREEN = '#19704a';
+      const $ = (s, root = document) => root.querySelector(s);
+      const $$ = (s, root = document) => Array.from(root.querySelectorAll(s));
+      const motionOK = () => window.gsap && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const svgEl = (tag, attrs = {}) => {
+        const node = document.createElementNS(NS, tag);
+        Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value));
+        return node;
+      };
+      function line(svg, x1, y1, x2, y2, options = {}) {
+        const node = svgEl('line', {
+          x1, y1, x2, y2,
+          stroke: options.stroke || RED,
+          'stroke-width': options.width || 1.5,
+          opacity: options.opacity ?? 0.55,
+          'stroke-dasharray': options.dash || '',
+          class: options.cls || 'p',
+        });
+        svg.appendChild(node);
+        return node;
+      }
+      function path(svg, d, options = {}) {
+        const node = svgEl('path', {
+          d,
+          fill: 'none',
+          stroke: options.stroke || RED,
+          'stroke-width': options.width || 2,
+          opacity: options.opacity ?? 1,
+          'stroke-linecap': 'round',
+          class: options.cls || 'p',
+        });
+        svg.appendChild(node);
+        return node;
+      }
+      function box(svg, x, y, w, h, text, options = {}) {
+        const g = svgEl('g', { class: options.cls ?? 'svg-box n' });
+        g.appendChild(svgEl('rect', {
+          x, y, width: w, height: h,
+          rx: options.rx ?? 10,
+          fill: options.fill || '#fff',
+          stroke: options.stroke || '#ddd4d3',
+          'stroke-width': options.width || 1.4,
+        }));
+        const t = svgEl('text', {
+          x: x + w / 2,
+          y: y + h / 2 + (options.size || 11) / 3,
+          'text-anchor': 'middle',
+          fill: options.text || '#202024',
+          'font-family': options.mono === false ? 'Inter, system-ui, sans-serif' : 'JetBrains Mono, ui-monospace, Menlo, monospace',
+          'font-size': options.size || 11,
+          'font-weight': options.weight || 500,
+        });
+        t.textContent = text;
+        g.appendChild(t);
+        svg.appendChild(g);
+        return g;
+      }
+      function label(svg, x, y, value, options = {}) {
+        const t = svgEl('text', {
+          x, y,
+          'text-anchor': options.anchor || 'middle',
+          fill: options.fill || '#706b70',
+          'font-family': options.mono === false ? 'Inter, system-ui, sans-serif' : 'JetBrains Mono, ui-monospace, Menlo, monospace',
+          'font-size': options.size || 10,
+          'font-weight': options.weight || 500,
+          class: options.cls ?? 'n',
+        });
+        t.textContent = value;
+        svg.appendChild(t);
+        return t;
+      }
+      function packet(svg, points, color = RED, step = 0.65) {
+        const dot = svgEl('circle', { cx: points[0][0], cy: points[0][1], r: 4.5, fill: color, class: 'pk' });
+        svg.appendChild(dot);
+        if (motionOK()) {
+          const tl = gsap.timeline({ repeat: -1, repeatDelay: 0.6 });
+          dot.packetTimeline = tl;
+          points.slice(1).forEach((pt) => tl.to(dot, { attr: { cx: pt[0], cy: pt[1] }, duration: step, ease: 'power1.inOut' }));
+          tl.to(dot, { opacity: 0, duration: 0.15 }).set(dot, { attr: { cx: points[0][0], cy: points[0][1] }, opacity: 1 });
+        }
+        return dot;
+      }
+      // Ô dữ liệu trong một dãy
+      function cells(svg, x, y, labels, options = {}) {
+        const w = options.w || 44, h = options.h || 34, gap = options.gap ?? 6;
+        return labels.map((lb, i) => box(svg, x + i * (w + gap), y, w, h, lb, {
+          size: options.size || 9,
+          fill: options.hit === i ? RED : '#fff',
+          stroke: options.hit === i ? RED : '#ddd4d3',
+          text: options.hit === i ? '#fff' : '#202024',
+          rx: 7,
+        }));
+      }
+
+      function arrowV(svg, x, y1, y2, color = RED) {
+        path(svg, `M ${x} ${y1} L ${x} ${y2 - 6 * Math.sign(y2 - y1)}`, { width: 1.8, stroke: color, opacity: 0.85 });
+        const d = Math.sign(y2 - y1);
+        svg.appendChild(svgEl('polygon', { points: `${x},${y2} ${x - 5},${y2 - 8 * d} ${x + 5},${y2 - 8 * d}`, fill: color, class: 'n' }));
+      }
+      function arrowH(svg, x1, y, x2, color = RED) {
+        const d = Math.sign(x2 - x1);
+        path(svg, `M ${x1} ${y} L ${x2 - 6 * d} ${y}`, { width: 1.8, stroke: color, opacity: 0.85 });
+        svg.appendChild(svgEl('polygon', { points: `${x2},${y} ${x2 - 8 * d},${y - 5} ${x2 - 8 * d},${y + 5}`, fill: color, class: 'n' }));
+      }
+      function pile(svg, x, yBottom, items, opt = {}) {
+        const w = opt.w || 110, h = opt.h || 36;
+        line(svg, x - 8, yBottom - items.length * (h + 6) - 30, x - 8, yBottom + 6, { stroke: '#b9adac', opacity: 1, width: 2.5, cls: 'n' });
+        line(svg, x + w + 8, yBottom - items.length * (h + 6) - 30, x + w + 8, yBottom + 6, { stroke: '#b9adac', opacity: 1, width: 2.5, cls: 'n' });
+        line(svg, x - 8, yBottom + 6, x + w + 8, yBottom + 6, { stroke: '#b9adac', opacity: 1, width: 2.5, cls: 'n' });
+        items.forEach((v, i) => {
+          const top = i === items.length - 1;
+          box(svg, x, yBottom - (i + 1) * (h + 6) + 6, w, h, v, { size: opt.size || 12, fill: top && opt.hot !== false ? RED : '#fff', stroke: top && opt.hot !== false ? RED : '#ddd4d3', text: top && opt.hot !== false ? '#fff' : '#202024', cls: 'svg-box cell' });
+        });
+      }
+      const diagrams = {
+        hero(svg) {
+          label(svg, 120, 26, 'Ngăn xếp: vào sau, ra trước', { size: 15, fill: RED, weight: 700 });
+          pile(svg, 65, 210, ['T1', 'T2', 'T3'], { w: 110, h: 40, size: 14 });
+          arrowV(svg, 240, 120, 60, RED);
+          label(svg, 262, 96, 'lấy T3', { anchor: 'start', size: 13, fill: RED, weight: 700 });
+          label(svg, 560, 26, 'Hàng đợi: vào trước, ra trước', { size: 15, fill: GREEN, weight: 700 });
+          ['DH501', 'DH502', 'DH503'].forEach((v, i) => box(svg, 420 + i * 100, 110, 90, 44, v, { size: 14, fill: i === 0 ? GREEN : '#fff', stroke: i === 0 ? GREEN : '#ddd4d3', text: i === 0 ? '#fff' : '#202024' }));
+          arrowH(svg, 412, 132, 352, GREEN);
+          label(svg, 370, 180, 'lấy DH501', { size: 13, fill: GREEN, weight: 700 });
+          arrowH(svg, 750, 132, 722, RED);
+          label(svg, 690, 180, 'đơn mới vào cuối', { size: 12 });
+        },
+        stack(svg) {
+          pile(svg, 60, 250, ['T1', 'T2', 'T3'], { w: 130, h: 46 });
+          label(svg, 210, 120, '← đỉnh', { anchor: 'start', size: 12, fill: RED, weight: 700 });
+          label(svg, 290, 60, 'push: đặt lên đỉnh', { size: 11 });
+          label(svg, 290, 84, 'pop: lấy ở đỉnh', { size: 11 });
+          label(svg, 290, 190, 'thứ tự lấy ra:', { size: 11 });
+          label(svg, 290, 214, 'T3 → T2 → T1', { size: 13, fill: RED, weight: 700 });
+          packet(svg, [[125, 40], [125, 90]], RED, 0.6);
+        },
+        brackets(svg) {
+          const chars = ['(', '[', ']', ')'];
+          const states = [['('], ['(', '['], ['('], []];
+          chars.forEach((c, i) => {
+            const x = 20 + i * 100;
+            box(svg, x + 20, 26, 44, 40, c, { size: 18, fill: i >= 2 ? '#e8f3ec' : '#fff', stroke: i >= 2 ? GREEN : '#ddd4d3', cls: 'svg-box n' });
+            const st = states[i];
+            st.forEach((s, j) => box(svg, x + 22, 220 - j * 44, 40, 38, s, { size: 16, fill: j === st.length - 1 ? RED : '#fff', stroke: j === st.length - 1 ? RED : '#ddd4d3', text: j === st.length - 1 ? '#fff' : '#202024', cls: 'svg-box cell' }));
+            if (!st.length) label(svg, x + 42, 244, 'rỗng', { size: 11, fill: GREEN, weight: 700 });
+            label(svg, x + 42, 100, i < 2 ? 'push' : 'pop, khớp', { size: 10.5, fill: i < 2 ? RED : GREEN, weight: 600 });
+          });
+          label(svg, 210, 286, 'duyệt xong ngăn xếp rỗng: hợp lệ', { size: 11, fill: GREEN, weight: 700 });
+        },
+        queue(svg) {
+          ['DH501', 'DH502', 'DH503'].forEach((v, i) => box(svg, 90 + i * 84, 120, 76, 46, v, { size: 11, fill: i === 0 ? GREEN : '#fff', stroke: i === 0 ? GREEN : '#ddd4d3', text: i === 0 ? '#fff' : '#202024', cls: 'svg-box cell' }));
+          line(svg, 82, 112, 336, 112, { stroke: '#b9adac', opacity: 1, width: 2.5, cls: 'n' });
+          line(svg, 82, 174, 336, 174, { stroke: '#b9adac', opacity: 1, width: 2.5, cls: 'n' });
+          arrowH(svg, 84, 143, 24, GREEN);
+          arrowH(svg, 404, 143, 346, RED);
+          label(svg, 48, 200, 'dequeue', { size: 11, fill: GREEN, weight: 700 });
+          label(svg, 48, 218, 'đầu hàng', { size: 10 });
+          label(svg, 372, 200, 'enqueue', { size: 11, fill: RED, weight: 700 });
+          label(svg, 372, 218, 'cuối hàng', { size: 10 });
+          label(svg, 210, 270, 'thứ tự soạn: DH501 → DH502 → DH503', { size: 11.5, fill: GREEN, weight: 700 });
+        },
+        deque(svg) {
+          ['DH999', 'DH501', 'DH502', 'DH503'].forEach((v, i) => box(svg, 64 + i * 76, 124, 68, 46, v, { size: 10.5, fill: i === 0 || i === 3 ? RED : '#fff', stroke: i === 0 || i === 3 ? RED : '#ddd4d3', text: i === 0 || i === 3 ? '#fff' : '#202024', cls: 'svg-box cell' }));
+          arrowH(svg, 10, 116, 58, RED);
+          arrowH(svg, 58, 180, 10, GREEN);
+          arrowH(svg, 410, 116, 366, RED);
+          arrowH(svg, 366, 180, 410, GREEN);
+          label(svg, 40, 100, 'appendleft', { size: 10.5, fill: RED, weight: 700 });
+          label(svg, 40, 206, 'popleft', { size: 10.5, fill: GREEN, weight: 700 });
+          label(svg, 384, 100, 'append', { size: 10.5, fill: RED, weight: 700 });
+          label(svg, 384, 206, 'pop', { size: 10.5, fill: GREEN, weight: 700 });
+          label(svg, 210, 262, 'cả bốn thao tác đều O(1)', { size: 12, fill: RED, weight: 700 });
+        },
+      };
+
+      diagrams.hero($('#hero-svg'));
+      $$('.diagram').forEach((svg) => diagrams[svg.dataset.diagram]?.(svg));
+
+      const slides = $$('.slide');
+      const dots = $('#navdots');
+      $('#totalNum').textContent = String(slides.length).padStart(2, '0');
+      slides.forEach((slide, index) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.index = index;
+        btn.title = slide.dataset.title || `Slide ${index + 1}`;
+        btn.setAttribute('aria-label', `Đến slide ${index + 1}: ${slide.dataset.title || ''}`);
+        btn.addEventListener('click', () => goTo(index));
+        dots.appendChild(btn);
+      });
+
+      let currentIndex = 0;
+      function goTo(index) {
+        currentIndex = Math.max(0, Math.min(slides.length - 1, index));
+        slides[currentIndex].scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      }
+      function setActive(index) {
+        currentIndex = index;
+        $$('.navdots button').forEach((dot, i) => dot.classList.toggle('active', i === index));
+        $('#curNum').textContent = String(index + 1).padStart(2, '0');
+      }
+      setActive(0);
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => { if (entry.isIntersecting) setActive(slides.indexOf(entry.target)); });
+      }, { threshold: 0.55 });
+      slides.forEach((slide) => observer.observe(slide));
+
+      $('#prevBtn').addEventListener('click', () => goTo(currentIndex - 1));
+      $('#nextBtn').addEventListener('click', () => goTo(currentIndex + 1));
+      window.addEventListener('keydown', (event) => {
+        if (['ArrowDown', 'ArrowRight', 'PageDown', ' '].includes(event.key)) { event.preventDefault(); goTo(currentIndex + 1); }
+        if (['ArrowUp', 'ArrowLeft', 'PageUp'].includes(event.key)) { event.preventDefault(); goTo(currentIndex - 1); }
+        if (event.key === 'Home') { event.preventDefault(); goTo(0); }
+        if (event.key === 'End') { event.preventDefault(); goTo(slides.length - 1); }
+      });
+      let wheelLock = false;
+      window.addEventListener('wheel', (event) => {
+        if (innerWidth <= 980 || Math.abs(event.deltaY) < 12 || wheelLock) return;
+        event.preventDefault();
+        wheelLock = true;
+        goTo(currentIndex + (event.deltaY > 0 ? 1 : -1));
+        setTimeout(() => (wheelLock = false), 760);
+      }, { passive: false });
+      window.addEventListener('scroll', () => {
+        const max = document.documentElement.scrollHeight - innerHeight;
+        $('#progress').style.width = `${max > 0 ? (scrollY / max) * 100 : 0}%`;
+      }, { passive: true });
+
+      if (window.gsap && window.ScrollTrigger && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        gsap.registerPlugin(ScrollTrigger);
+        gsap.from('.hero-kicker, .hero-title, .hero-sub, .hero-meta', { opacity: 0, y: 22, stagger: 0.12, duration: 0.7, ease: 'power2.out' });
+        gsap.from('#hero-svg .n', { opacity: 0, scale: 0.85, transformOrigin: 'center', stagger: 0.05, duration: 0.55, delay: 0.35, ease: 'back.out(1.4)' });
+
+        // Hiệu ứng chung cho mọi sơ đồ: nút bật lên, đường vẽ dần, thanh chạy ngang, chấm chạy lại khi vào khung
+        $$('.diagram').forEach((svg) => {
+          const nodes = $$('.n', svg), paths = $$('.p', svg), bars = $$('.bar, .col', svg);
+          const cellsEl = $$('.cell', svg), rise = $$('.rise', svg), pks = $$('.pk', svg);
+          paths.forEach((p) => {
+            const len = p.getTotalLength ? p.getTotalLength() : 400;
+            gsap.set(p, { strokeDasharray: len, strokeDashoffset: len });
+          });
+          gsap.set(nodes, { opacity: 0, scale: 0.86, transformOrigin: 'center' });
+          gsap.set(bars, { scaleX: 0, transformOrigin: 'left center' });
+          $$('.col', svg).forEach((c) => gsap.set(c, { scaleX: 1, scaleY: 0, transformOrigin: 'center bottom' }));
+          gsap.set(cellsEl, { opacity: 0, scale: 0.6, transformOrigin: 'center' });
+          gsap.set(rise, { scaleY: 0, transformOrigin: 'center bottom' });
+          pks.forEach((d) => d.packetTimeline && d.packetTimeline.pause(0));
+          gsap.set(pks, { opacity: 0 });
+          ScrollTrigger.create({
+            trigger: svg.closest('.slide'),
+            start: 'top 62%',
+            once: true,
+            onEnter: () => {
+              const tl = gsap.timeline();
+              tl.to(nodes, { opacity: 1, scale: 1, stagger: 0.06, duration: 0.45, ease: 'back.out(1.6)' })
+                .to(paths, { strokeDashoffset: 0, stagger: 0.15, duration: 0.9, ease: 'power2.out' }, 0.2)
+                .to($$('.bar', svg), { scaleX: 1, stagger: 0.12, duration: 0.8, ease: 'power3.out' }, 0.25)
+                .to($$('.col', svg), { scaleY: 1, stagger: 0.12, duration: 0.5, ease: 'power2.out' }, 0.3)
+                .to(cellsEl, { opacity: 1, scale: 1, stagger: 0.09, duration: 0.3, ease: 'back.out(1.8)' }, 0.2)
+                .to(rise, { scaleY: 1, duration: 1.4, ease: 'power2.inOut' }, 0.5)
+                .to(pks, { opacity: 1, duration: 0.2 }, '-=0.2')
+                .add(() => pks.forEach((d) => d.packetTimeline && d.packetTimeline.restart()));
+            },
+          });
+        });
+
+        $$('.slide').slice(1).forEach((slide) => {
+          const targets = $$(':scope > .eyebrow, :scope > .slide-title, :scope > .lead, :scope > .agenda-grid, :scope > .pipeline, :scope > .two-code, :scope > .mini-table, :scope > .def, :scope > .risk-grid, :scope > .route-formula, :scope > .filter-stack, :scope > .compare-3, :scope > .callout, :scope > .content-grid, :scope > .code-layout, :scope > .outro-mark, :scope > .outro-title, :scope > .hero-sub, :scope > .summary-grid, :scope > .chip-row', slide);
+          if (!targets.length) return;
+          gsap.from(targets, { scrollTrigger: { trigger: slide, start: 'top 68%', once: true }, opacity: 0, y: 24, stagger: 0.1, duration: 0.65, ease: 'power2.out' });
+        });
+        $$('.rule-row').forEach((row, i) => gsap.from(row, { scrollTrigger: { trigger: row.closest('.slide'), start: 'top 60%', once: true }, opacity: 0, x: -24, delay: 0.3 + i * 0.18, duration: 0.55, ease: 'power2.out' }));
+      }
+    </script>
+  </body>
+</html>
